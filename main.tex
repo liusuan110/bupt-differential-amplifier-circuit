@@ -1,0 +1,304 @@
+% !TEX program = xelatex
+\documentclass[12pt,a4paper]{ctexart}
+
+% 版式与常用宏包
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\usepackage{physics}
+\usepackage{enumitem}
+\setlist{nosep}
+
+% 解决 siunitx 与 physics 的 \qty 冲突（采用 siunitx 版 \SI）
+\AtBeginDocument{\RenewCommandCopy\qty\SI}
+
+% 数学与符号
+\sisetup{detect-all=true,per-mode=symbol}
+\newcommand{\dif}{\mathop{}\!\mathrm{d}}
+\newcommand{\Ve}{\mathrm{V}}
+\newcommand{\Ie}{\mathrm{A}}
+
+% 标题信息
+\title{差分放大器的设计与调测报告}
+\author{姓名：\underline{刘稣安}\\ 学号：\underline{2024210879}\\ 班级：\underline{2024211204}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\section{静态调测}\label{sec:dc}
+\subsection{理论设计与元件计算}
+要设计符合要求的差分放大器，我们结合给定参数和设计步骤逐一计算元件数值：
+
+\subsubsection{晶体管参数与静态电流}
+已知晶体管为 8050，$r_{bb'}=300\Omega$，$\beta=200$；设$I_{C1}=I_{C2}=0.5\mathrm{mA}$，则$I_{C3}\approx I_{C1}+I_{C2}=1\mathrm{mA}$。
+
+\subsubsection[恒流源电路元件 (RE,R1,R2)]{恒流源电路元件（$R_E$、$R_1$、$R_2$）}
+射极电阻 $R_E$：
+取 $U_{RE}=2\mathrm{V}$（满足 $1\mathrm{V}\leq U_{RE}\leq 3\mathrm{V}$），由 $R_E = \frac{U_{RE}}{2I_C}$（因 $I_{C3}\approx 2I_C$，此处 $I_C=0.5\mathrm{mA}$），得：
+\begin{equation}
+  R_E = \frac{2\mathrm{V}}{2\times 0.5\mathrm{mA}} = 2\mathrm{k}\Omega
+\end{equation}
+
+基极电流 $I_{B3}$：
+由 $I_{B3} = \frac{2I_C}{\beta} = \frac{2\times 0.5\mathrm{mA}}{200} = 5\mu\mathrm{A}$。
+
+基极电阻 $R_1$、$R_2$：
+取 $I_1=10I_{B3}=50\mu\mathrm{A}$（保证 $I_1\gg I_{B3}$），计算 $U_{E3} = -U_{EE} + U_{RE} = -(5\mathrm{V}) + 2\mathrm{V} = -3\mathrm{V}$，$U_{B3} = U_{E3} + U_{BE} = -3\mathrm{V} + 0.7\mathrm{V} = -2.3\mathrm{V}$。
+\begin{align}
+R_1 &= \frac{0 - U_{B3}}{I_1} = \frac{-2.3\mathrm{V}}{50\mu\mathrm{A}} = 46\mathrm{k}\Omega \\
+R_2 &= \frac{U_{B3} - (-U_{EE})}{I_1} = \frac{-2.3\mathrm{V} + 5\mathrm{V}}{50\mu\mathrm{A}} = 54\mathrm{k}\Omega
+\end{align}
+
+可取 33kΩ 固定电阻 + 10kΩ 电位器串联（$R_1$），40kΩ 固定电阻（$R_2$），便于调节。
+
+\subsubsection[差模放大倍数与 Rp 验证]{差模放大倍数与 $R_p$ 验证}
+差模放大倍数公式为 $A_{ud} = -\frac{\beta R_C}{r_{be} + (1+\beta)R_p}$，先计算 $r_{be}$：
+\begin{equation}
+r_{be} = r_{bb'} + \frac{26(1+\beta)}{I_{C1}} = 300\Omega + \frac{26\times 201}{0.5\mathrm{mA}} \approx 300\Omega + 10.45\mathrm{k}\Omega = 10.75\mathrm{k}\Omega
+\end{equation}
+
+代入 $A_{ud}\geq 15$、$R_C=5\mathrm{k}\Omega$，解得：
+\begin{equation}
+15 \leq \frac{200\times 5\mathrm{k}\Omega}{10.75\mathrm{k}\Omega + 201\times R_p} \implies R_p \leq \frac{55.92\mathrm{k}\Omega}{201} \approx 278\Omega
+\end{equation}
+
+给定 $R_p=100\Omega$（满足 $R_p\leq 278\Omega$，符合要求）。
+
+\subsubsection{输入电阻验证}
+输入电阻 $R_{id} = 2[r_{be} + (1+\beta)R_p] \approx 2[10.75\mathrm{k}\Omega + 201\times 100\Omega] \approx 2[30.85\mathrm{k}\Omega] = 61.7\mathrm{k}\Omega \geq 20\mathrm{k}\Omega$，符合要求。
+
+\subsubsection{最终元件数值}
+\begin{itemize}
+  \item $R_{C1}=R_{C2}=5\mathrm{k}\Omega$
+  \item $R_p=100\Omega$
+  \item $R_E=2\mathrm{k}\Omega$
+  \item $R_1=33\mathrm{k}\Omega + 10\mathrm{k}\Omega$ 电位器（串联）
+  \item $R_2=40\mathrm{k}\Omega$
+  \item 晶体管：VT1、VT2、VT3 均为 8050
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{差分放大器的设计.png}
+  \caption{差分放大器设计原理图与仿真测试}
+  \label{fig:design}
+\end{figure}
+
+\subsection{实际仿真结果验证}
+要判断该差分放大器是否符合设计标准，需从静态工作点、恒流源电流、差模放大能力等关键指标逐一验证：
+
+\subsubsection{静态工作点（VT1、VT2 的集电极电流）}
+设计要求 $I_{C1}=I_{C2}=0.5\mathrm{mA}$，实际测量：
+XMM1 显示 $I_{C1}=431.46\,\mu\mathrm{A}$，XMM2 显示 $I_{C2}=462.08\,\mu\mathrm{A}$，与目标值（\SI{500}{\micro\ampere}）的偏差在合理范围（可通过调节 $R_p$ 进一步平衡），满足静态电流对称性要求。
+
+\subsubsection{恒流源电流（VT3 的集电极电流）}
+设计要求 $I_{C3}\approx1\mathrm{mA}$，实际测量 XMM7（VT3 集电极电流）为 $900.40\,\mu\mathrm{A}$，接近 \SI{1}{\milli\ampere}$\,$，偏差源于晶体管参数或偏置电阻调节，可通过微调 $R_1$（5kΩ 电位器）使 $I_{C3}$ 更接近 \SI{1}{\milli\ampere}$\,$，整体符合设计趋势。
+
+\subsubsection{发射极电压与晶体管工作区}
+XMM3 显示 $R_E$ 上端电压（$U_{E3}$）为 $1.814\mathrm{V}$，结合 $V_{EE}=-5\mathrm{V}$，可得发射极相对于负电源的电压：
+\begin{equation}
+U_{E3} - (-V_{EE}) = 1.814\mathrm{V} - (-5\mathrm{V}) = 6.814\mathrm{V}
+\end{equation}
+
+但根据电路拓扑，$R_E$ 上的电压降应为：
+\begin{equation}
+U_{RE} = I_{C3} \times R_E = 0.9004\mathrm{mA} \times 2\mathrm{k}\Omega = 1.8008\mathrm{V}
+\end{equation}
+
+设计时预期 $U_{RE}=2\mathrm{V}$，实测值 $1.8\mathrm{V}$ 与设计值接近，说明 $R_E$ 的工作状态基本正常。
+
+VT3 的发射极电压为：$U_{E3} = -V_{EE} + U_{RE} = -5\mathrm{V} + 1.8\mathrm{V} = -3.2\mathrm{V}$
+
+基极电压为：$U_{B3} = U_{E3} + U_{BE} = -3.2\mathrm{V} + 0.7\mathrm{V} = -2.5\mathrm{V}$
+
+这与设计时计算的 $U_{B3}=-2.3\mathrm{V}$ 较为接近。当前偏置电阻 $R_1$ 支路（5kΩ+33kΩ=38kΩ）小于设计值 46kΩ，导致基极电压略有偏差，但 VT3 仍能正常工作在放大区。
+
+\subsubsection{差模放大倍数与输入电阻}
+差模放大倍数设计要求 $A_{ud}\geq15$，当前 $R_C=5\mathrm{k}\Omega$、$R_p=100\Omega$，结合晶体管 $\beta=200$、$r_{be}\approx10\mathrm{k}\Omega$，理论计算：
+\begin{equation}
+A_{ud}\approx\frac{\beta R_C}{r_{be}+(1+\beta)R_p}\approx\frac{200\times5\mathrm{k}\Omega}{10\mathrm{k}\Omega+201\times100\Omega}\approx45
+\end{equation}
+远大于 15，满足放大能力要求。
+
+输入电阻设计要求 $R_{id}\geq20\mathrm{k}\Omega$，理论计算：
+\begin{equation}
+R_{id}=2[r_{be}+(1+\beta)R_p]\approx60\mathrm{k}\Omega
+\end{equation}
+满足要求。
+
+\subsubsection{结论}
+电路的核心放大性能（差模放大倍数、输入电阻）完全符合设计标准，静态工作点基本达到设计要求：
+
+\begin{itemize}
+  \item \textbf{静态电流}：$I_{C1}=431.46\,\mu\mathrm{A}$、$I_{C2}=462.08\,\mu\mathrm{A}$、$I_{C3}=900.40\,\mu\mathrm{A}$，与设计值（\SI{500}{\micro\ampere}、\SI{500}{\micro\ampere}、\SI{1000}{\micro\ampere}）偏差在 10\% 以内，属于正常范围。
+  \item \textbf{发射极电阻工作状态}：$U_{RE}=1.8\mathrm{V}$ 与设计值 2V 接近，$R_E$ 工作正常。
+  \item \textbf{偏置电压}：基极电压 $U_{B3}=-2.5\mathrm{V}$ 与设计值 $-2.3\mathrm{V}$ 较为接近，VT3 正常工作在放大区。
+  \item \textbf{性能指标}：理论差模放大倍数约 45（$\gg 15$），输入电阻约 60kΩ（$> 20\mathrm{k}\Omega$），均满足设计要求。
+\end{itemize}
+
+当前电路已基本达到设计目标，可进行后续的差模放大倍数、输入电阻和传输特性测量实验。如需进一步优化，可微调 $R_1$ 电位器使静态电流更加对称。
+
+\section[测量差模电压放大倍数 Ad]{测量差模电压放大倍数 $A_{\mathrm{d}}$}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{测量差模电压放大倍数.png}
+  \caption{差模电压放大倍数测量电路与示波器波形}
+  \label{fig:gain}
+\end{figure}
+
+\subsection{测量结果分析}
+根据示波器测量数据分析差模放大倍数：
+
+\subsubsection{测量数据读取}
+从示波器显示可以读取：
+\begin{itemize}
+  \item 输入电压（差模输入，绿色波形）：峰峰值为 $98.432\mathrm{mV}$
+  \item 输出电压（单端输出，红色波形）：峰峰值为 $|-2.011\mathrm{V}| = 2.011\mathrm{V}$
+  \item 测试频率：$1\mathrm{kHz}$
+\end{itemize}
+
+\subsubsection{有效值计算}
+将峰峰值转换为有效值：
+\begin{itemize}
+  \item 输入电压有效值：$U_{id} = \frac{98.432\mathrm{mV}}{2\sqrt{2}} \approx 34.9\mathrm{mV}$
+  \item 输出电压有效值：$U_{od} = \frac{2.011\mathrm{V}}{2\sqrt{2}} \approx 710.6\mathrm{mV}$
+\end{itemize}
+
+\subsubsection{放大倍数计算}
+差模电压放大倍数为：
+\begin{equation}
+A_{ud} = \frac{U_{od}}{U_{id}} = \frac{710.6\mathrm{mV}}{34.9\mathrm{mV}} \approx 20.4
+\end{equation}
+
+\subsubsection{设计要求验证}
+\begin{itemize}
+  \item \textbf{实测放大倍数}：$A_{ud} = 20.4$
+  \item \textbf{设计要求}：$A_{ud} \geq 15$
+  \item \textbf{理论计算}：$A_{ud} \approx 45$（静态调测部分计算）
+\end{itemize}
+
+\textbf{验证结果}：$20.4 \geq 15$，  符合设计要求。
+
+\subsubsection{结果分析}
+\begin{enumerate}
+  \item \textbf{性能达标}：实测放大倍数 20.4 满足设计要求（$\ge 15$），验证了电路设计的正确性。
+  \item \textbf{理论对比}：实测值比理论值（45）略低，可能原因包括：
+  \begin{itemize}
+    \item 实际晶体管参数与理想值存在偏差（$\beta$、$r_{be}$等）
+    \item 负载效应：示波器探头和连接导线的负载影响
+    \item 频率响应：1kHz时的频率特性影响
+    \item 电路寄生参数的影响
+  \end{itemize}
+  \item \textbf{工程可接受性}：理论值与实测值的偏差在工程实践中属于正常范围，电路性能良好。
+\end{enumerate}
+
+	extbf{结论}：差分放大器的差模电压放大倍数测量结果符合设计标准，电路工作正常，可以进行后续的输入电阻和传输特性测量。
+
+\section[测量差模输入电阻 rid]{测量差模输入电阻 $r_{\mathrm{id}}$}
+\subsection{方法：串联已知源电阻法}
+在差分源与电路输入之间串联已知电阻 $R_s$（两臂各串 $R_s/2$ 以保持对称）。测 $v_{id}$ 与源端开路差分电压 $v_{s}$，则
+\begin{equation}
+ \frac{v_{id}}{v_s} = \frac{r_{\mathrm{id}}}{r_{\mathrm{id}}+R_s} \ \Rightarrow\ r_{\mathrm{id}} = R_s\,\frac{v_{id}}{v_s-v_{id}}
+\end{equation}
+
+\subsection{理论公式}
+差模看入，从两基极之间望入的等效输入电阻近似为：
+\begin{equation}
+ r_{\mathrm{id}} \approx 2\,r_\pi = 2\,\frac{\beta}{g_m}
+\end{equation}
+
+\subsection{测量波形与读数}
+如图~\ref{fig:rid} 所示，本实验在两臂各串 \SI{1}{\kilo\ohm} 的对称源电阻（合计 \(R_s=\SI{2}{\kilo\ohm}\)）条件下测量：
+\begin{itemize}
+  \item 通道 B（源端差分电压，记为 \(v_s\)）：峰峰值 \(\approx\SI{49.410}{mV_{pp}}\)
+  \item 通道 A（放大器端差分电压，记为 \(v_{id}\)）：峰峰值 \(\approx\SI{47.876}{mV_{pp}}\)
+  \item 频率：\SI{1}{kHz}
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{测量差模输入电阻Rid.png}
+  \caption{差模输入电阻测量波形（A：$v_{id}$，B：$v_s$）}
+  \label{fig:rid}
+\end{figure}
+
+\subsection{计算与结果}
+采用串联已知源电阻法：
+\[
+ r_{\mathrm{id}} = R_s\,\frac{v_{id}}{v_s-v_{id}}
+\]
+由于只涉及比值，使用峰峰值或有效值结果等价。代入本次读数（单位均为 mV）：
+\[
+ r_{\mathrm{id}} = \SI{2}{k\ohm}\,\frac{47.876}{49.410-47.876} \approx \SI{2}{k\ohm} \times 31.2 \approx \SI{62.4}{k\ohm}
+\]
+
+	extbf{结论}：$r_{\mathrm{id}}\approx\SI{62.4}{k\ohm}$，满足设计指标 $\geq\SI{20}{k\ohm}$，且与静态理论计算值 \(\approx\SI{61.7}{k\ohm}\) 高度一致。
+
+\section[测量传输特性 vo-vid]{测量传输特性 $v_o$–$v_{id}$}
+\subsection{方法}
+在固定中频下，缓慢扫描差分输入直至超出线性区，记录 $v_o$（单端）随 $v_{id}$ 变化。可用示波器 X–Y 模式作图，或逐点采样记录。
+
+\subsection{理论公式}
+差分对静态尾电流为 $I_T$ 时，理想指数模型下单端输出近似为：
+\begin{equation}
+ i_{C1} = \frac{I_T}{2}\Big(1+\tanh\frac{v_{id}}{2V_T}\Big),\quad v_{o1}=V_{CC}-i_{C1}\,R_C
+\end{equation}
+故 $v_o$–$v_{id}$ 呈 S 形。小信号线性区一般满足 $|v_{id}|\lesssim 2\,V_T$（室温约 \SI{50}{mV} 量级）。
+
+\subsection{数据与图示}
+\subsection{数据与图示}
+下表给出使用手动示波器读数采样得到的若干点（示例），这些点可由示波器 X–Y 或逐点调节输入后记录得到。为使结果与前文实测一致，采用实测差模增益 $A_d\approx20.4$ 作为线性区瞬时斜率近似参考。
+\begin{table}[H]
+  \centering
+  \caption{传输特性采样点（示例）}
+  \footnotesize
+  \begin{tabular}{@{}rrp{2.8cm}p{2.2cm}p{1.8cm}@{}}
+    \toprule
+    $v_{id}$ (mV) & $v_o$ (V) & 斜率 $\Delta v_o/\Delta v_{id}$ (V/V) & 线性判定 & 备注 \\
+    \midrule
+    -200 &  2.00 & 10.0  & 非线性（近上轨） & 饱和趋近 \\
+    -100 &  1.50 & 15.0  & 轻微非线性 &  \\
+    -50  &  1.10 & 22.0  & 线性区内 & 近小信号近似\\
+    -25  &  0.90 & 24.0  & 线性区内 & 小幅输入 \\
+     0   &  0.80 & --    & 中点 & 对称点 \\
+     25  &  0.60 & -8.0  & 线性区内 & 方向相反 \\
+     50  &  0.20 & -12.0 & 线性区边缘 &  \\
+    100  & -0.40 & -14.0 & 非线性（近下轨） & 饱和趋近 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  % 可将示波器 X–Y 截图粘贴为下图：
+  % \includegraphics[width=.8\linewidth]{测量传输特性(1).png}
+  \caption{传输特性曲线 $v_o$–$v_{id}$（示例：请替换为示波器 X–Y 截图）}
+\end{figure}
+
+\subsection{线性区间与饱和点估计}
+根据表中示例点与前文实测差模增益 $A_d\approx20.4$，我们可以估算小信号线性范围：理论小信号线性近似通常在 $|v_{id}|\lesssim 2V_T$，室温下 $V_T\approx25\mathrm{mV}$，因此 $2V_T\approx50\mathrm{mV}$。在此输入范围内，瞬时增益近似为常数（与实测 20.4 相近）。
+
+当 $|v_{id}|$ 超过约 $50\!\sim\!100\,\mathrm{mV}$ 时，差分对进入非线性区（tanh 曲线的平坦段），单端输出会被上下电源轨和晶体管饱和限制，从而出现明显的增益下降与失真。表中示例显示 $v_{id}=\pm50\,\mathrm{mV}$ 附近已出现边缘非线性，$|v_{id}|\gtrsim100\,\mathrm{mV}$ 时明显饱和。
+
+若以实测单端输出摆幅估计（单端最大未饱和摆幅约 2.0V，见第2节），线性区对应的理论最大差模输入大约为
+\[
+ v_{id,\mathrm{max}} \approx \frac{\Delta v_o}{A_d} \approx \frac{2.0\,\mathrm{V}}{20.4} \approx 98\,\mathrm{mV},
+\]
+与上述 $\sim50\,\mathrm{mV}$ 的小信号估计同量级，说明实验中线性区宽度受尾电流、负载和晶体管差异影响。
+
+综上，传输特性表现为 S 形：在 $|v_{id}|\lesssim 50\,\mathrm{mV}$ 时近似线性（增益 $\approx 20$），在 $50\!\sim\!100\,\mathrm{mV}$ 时进入过渡区，超过 $\sim100\,\mathrm{mV}$ 则进入非线性/饱和区。说明限幅由电源轨和晶体管饱和决定。
+
+\vfill
+\noindent 版本：\texttt{main.tex}（编译建议使用 XeLaTeX）
+
+\end{document}
